@@ -1,8 +1,22 @@
 {
-  "version": "2026.11.16",
+  "version": "2026.12.03",
   "schemaVersion": 1,
-  "generatedAt": "2026-11-16T08:00:00Z",
+  "generatedAt": "2026-12-03T08:00:00Z",
   "events": [
+    {
+      "id": "traveling_spirit_doublefive_light_catcher_2026",
+      "name": "Traveling Spirit: Doublefive Light Catcher",
+      "description": "Season of Lightseekers spirit visiting from Bird's Nest (Dec 3 – Dec 7) with the Double-Five Action, Mask, Hair, and playable Flute.",
+      "category": "TRAVELING_SPIRIT",
+      "startIso": "2026-12-03T08:00:00Z",
+      "endIso": "2026-12-07T07:59:59Z",
+      "timezone": "America/Los_Angeles",
+      "status": "CONFIRMED_TGC",
+      "source": "Thatgamecompany",
+      "sourceUrl": "https://www.thatskygame.com/",
+      "lastVerified": "2026-12-03",
+      "isFavorite": true
+    },
     {
       "id": "returning_spirit_group_nov_2026",
       "name": "Returning Spirits: Dreams & Performance",
