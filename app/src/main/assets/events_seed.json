@@ -1,8 +1,22 @@
 {
-  "version": "2026.12.12",
+  "version": "2026.12.16",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T18:30:00Z",
+  "generatedAt": "2026-12-16T12:45:00Z",
   "events": [
+    {
+      "id": "traveling_spirit_timid_bookworm_2026",
+      "name": "Traveling Spirit: Timid Bookworm",
+      "description": "Season of Sanctuary spirit visiting Sanctuary Islands (Dec 17 – Dec 20 PST) with Braided Hair, Butterfly Cape, Timid Stance, and Back and Forth Music Sheet.",
+      "category": "TRAVELING_SPIRIT",
+      "startIso": "2026-12-17T08:00:00Z",
+      "endIso": "2026-12-21T07:59:59Z",
+      "timezone": "America/Los_Angeles",
+      "status": "CONFIRMED_TGC",
+      "source": "Thatgamecompany",
+      "sourceUrl": "https://www.thatskygame.com/",
+      "lastVerified": "2026-12-16",
+      "isFavorite": true
+    },
     {
       "id": "days_of_giving_dec_2026",
       "name": "Days of Giving (Double Hearts & Light)",
