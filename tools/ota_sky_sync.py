@@ -64,7 +64,7 @@ WIKI_API_URL = (
 )
 TGC_NEWS_URL = "https://www.thatskygame.com/news"
 
-USER_AGENT = "LumaNest-OTA-Sync/1.0 (+https://github.com/kakdamba/LumaNest-Sky-clock-and-calendar)"
+USER_AGENT = "Mozilla/5.0 (compatible; LumaNest-OTA-Sync/1.1; +https://github.com/kakdamba/LumaNest-Sky-clock-and-calendar)"
 
 
 def next_ts_window(now_utc: datetime) -> tuple[datetime, datetime]:
@@ -111,38 +111,77 @@ def fetch_text(url: str, timeout: int = 15) -> str | None:
     return None
 
 
-def extract_ts_from_wikitext(wikitext: str, start_pt: datetime) -> str | None:
-    """Find a confirmed Traveling Spirit name matching the expected arrival date."""
+def extract_ts_from_wikitext(wikitext: str, start_pt: datetime) -> tuple[str | None, str | None]:
+    """Find a confirmed Traveling Spirit (name, season) matching the expected arrival date.
+
+    Primary: Sky Wiki's <section begin="spiritbox" /> template:
+        | title = Festival Spin Dancer
+        | season = [[Season of Rhythm]]
+        | date = December 31, 2026 to January 3, 2027
+    Fallback: multi-line table rows split on '|-'.
+    """
     month_full = start_pt.strftime("%B")
     month_abbr = start_pt.strftime("%b")
     day = str(start_pt.day)
     year = str(start_pt.year)
 
     date_patterns = [
-        rf"{month_full}\s+{day},?\s*{year}",
-        rf"{month_abbr}\s+{day},?\s*{year}",
+        rf"\b{month_full}\s+{day},?\s*{year}\b",
+        rf"\b{month_abbr}\.?\s+{day},?\s*{year}\b",
     ]
 
-    for line in wikitext.splitlines():
-        if not any(re.search(pat, line, re.IGNORECASE) for pat in date_patterns):
+    def matches_date(text: str) -> bool:
+        return any(re.search(pat, text, re.IGNORECASE) for pat in date_patterns)
+
+    # 1. Primary: spiritbox section
+    box_match = re.search(
+        r'<section\s+begin="spiritbox"\s*/>(.*?)<section\s+end="spiritbox"\s*/>',
+        wikitext,
+        re.IGNORECASE | re.DOTALL,
+    )
+    if box_match:
+        box = re.sub(r"<!--.*?-->", "", box_match.group(1), flags=re.DOTALL)
+        date_m = re.search(r"^\|\s*date\s*=\s*(.+)$", box, re.IGNORECASE | re.MULTILINE)
+        title_m = re.search(r"^\|\s*title\s*=\s*(.+)$", box, re.IGNORECASE | re.MULTILINE)
+        season_m = re.search(r"^\|\s*season\s*=\s*(.+)$", box, re.IGNORECASE | re.MULTILINE)
+
+        if date_m and title_m and matches_date(date_m.group(1)):
+            title = title_m.group(1).strip()
+            # Strip wiki links if any
+            title = re.sub(r"\[\[(?:[^|\]]+\|)?([^\]]+)\]\]", r"\1", title).strip()
+            season = None
+            if season_m:
+                season = re.sub(r"\[\[(?:[^|\]]+\|)?([^\]]+)\]\]", r"\1", season_m.group(1)).strip()
+                if not season or season in ("?", "TBA", "N/A"):
+                    season = None
+            if title and title not in ("?", "TBA", "Unknown") and 3 <= len(title) <= 50:
+                return title, season
+
+    # 2. Fallback: multi-line wikitext table rows (split on '|-')
+    skip_words = (
+        "season of", "file:", "category:", "traveling spirit",
+        "hidden forest", "daylight prairie", "isle of dawn",
+        "golden wasteland", "valley of triumph", "vault of knowledge",
+    )
+    for row in re.split(r"(?m)^\|-.*$", wikitext):
+        if not matches_date(row):
             continue
-        # Wiki tables typically link spirit names as [[Spirit Name]] or {{Spirit|Spirit Name}}
-        for match in re.finditer(r"\[\[([^|\]]+?)(?:\|[^\]]+)?\]\]", line):
+        season = None
+        sm = re.search(r"\[\[(Season of [^|\]]+)(?:\|[^\]]+)?\]\]", row, re.IGNORECASE)
+        if sm:
+            season = sm.group(1).strip()
+        for match in re.finditer(r"\[\[([^|\]]+?)(?:\|[^\]]+)?\]\]", row):
             candidate = match.group(1).strip()
-            if any(
-                skip in candidate.lower()
-                for skip in ("season of", "file:", "category:", "traveling spirit", "hidden forest", "daylight prairie", "isle of dawn", "golden wasteland", "valley of triumph", "vault of knowledge")
-            ):
+            if any(skip in candidate.lower() for skip in skip_words):
                 continue
             if 3 <= len(candidate) <= 45 and not candidate[0].isdigit():
-                return candidate
-
-        for match in re.finditer(r"\{\{Spirit\|([^|}]+)", line, re.IGNORECASE):
+                return candidate, season
+        for match in re.finditer(r"\{\{Spirit\|([^|}]+)", row, re.IGNORECASE):
             candidate = match.group(1).strip()
             if 3 <= len(candidate) <= 45:
-                return candidate
+                return candidate, season
 
-    return None
+    return None, None
 
 
 def check_tgc_news() -> str | None:
@@ -211,23 +250,24 @@ def main() -> int:
         print(f"[warn] Invalid Sky Wiki JSON: {exc}")
         return 0
 
-    spirit_name = extract_ts_from_wikitext(wikitext, start_pt)
+    spirit_name, spirit_season = extract_ts_from_wikitext(wikitext, start_pt)
     if not spirit_name:
         print("[info] TS name not yet published for this window. Will retry on next slot.")
         return 0
 
-    print(f"[found] Verified Traveling Spirit: {spirit_name}")
+    print(f"[found] Verified Traveling Spirit: {spirit_name} (season={spirit_season or 'Unknown'})")
 
     new_version = now_ist.strftime("%Y.%m.%d")
     if meta.get("version", "") >= new_version:
         # Ensure strictly increasing version string if multiple updates happen same day
         new_version = f"{new_version}.{now_ist.strftime('%H%M')}"
 
+    prefix = f"{spirit_season} spirit" if spirit_season else "Visiting spirit"
     new_event = {
         "id": f"traveling_spirit_{make_slug(spirit_name)}_{start_pt.year}",
         "name": f"Traveling Spirit: {spirit_name}",
         "description": (
-            f"Visiting spirit ({start_pt.strftime('%b %d')} – {end_pt.strftime('%b %d')} PST) "
+            f"{prefix} visiting ({start_pt.strftime('%b %d')} – {end_pt.strftime('%b %d')} PST) "
             "with limited-time cosmetics and Wing Buff."
         ),
         "category": "TRAVELING_SPIRIT",

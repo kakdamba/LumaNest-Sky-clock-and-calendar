@@ -1,8 +1,22 @@
 {
-  "version": "2026.12.16",
+  "version": "2026.12.31",
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T12:45:00Z",
+  "generatedAt": "2026-12-31T10:03:51Z",
   "events": [
+    {
+      "id": "traveling_spirit_festival_spin_dancer_2026",
+      "name": "Traveling Spirit: Festival Spin Dancer",
+      "description": "Season of Rhythm spirit visiting (Dec 31 – Jan 03 PST) with limited-time cosmetics and Wing Buff.",
+      "category": "TRAVELING_SPIRIT",
+      "startIso": "2026-12-31T08:00:00Z",
+      "endIso": "2027-01-04T07:59:59Z",
+      "timezone": "America/Los_Angeles",
+      "status": "CONFIRMED_TGC",
+      "source": "Thatgamecompany / Sky Wiki",
+      "sourceUrl": "https://www.thatskygame.com/",
+      "lastVerified": "2026-12-31",
+      "isFavorite": true
+    },
     {
       "id": "traveling_spirit_timid_bookworm_2026",
       "name": "Traveling Spirit: Timid Bookworm",
